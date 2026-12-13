@@ -36,7 +36,7 @@ function loadSupabase(){return new Promise((resolve,reject)=>{if(window.supabase
 <div id="installmentPicker" style="margin-top:12px"></div>
 <label>Valor recebido</label><input id="payAmount" type="number" min=".01" step=".01" readonly>
 <button onclick="pay()">Registrar pagamento</button><p id="payMsg" class="muted"></p></div>
-<div class="card"><h2>💰 Financeiro — movimentações</h2><p class="muted">Todos os pagamentos e recebimentos registrados nas vendas ficam centralizados aqui. O histórico não aparece mais dentro do cadastro de cada cliente.</p><div class="scroll"><table><thead><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Valor recebido</th></tr></thead><tbody id="financePaymentRows"></tbody></table></div></div>
+<div class="card"><h2>💰 Financeiro — movimentações</h2><p class="muted">Consulte os recebimentos por uma data específica ou por um período. Para uma data específica, preencha somente a primeira data. Para um período, preencha as duas datas.</p><div class="grid"><div><label for="financeStart">Data específica ou data inicial</label><input id="financeStart" type="date"></div><div><label for="financeEnd">Data final (para período)</label><input id="financeEnd" type="date"></div></div><button type="button" onclick="applyFinanceFilter()">Filtrar recebimentos</button> <button type="button" class="secondary" onclick="setFinanceToday()">Hoje</button> <button type="button" class="secondary" onclick="setFinanceMonth()">Mês atual</button> <button type="button" class="secondary" onclick="clearFinanceFilter()">Mostrar todos</button><p id="financeFilterMsg" class="muted" aria-live="polite"></p><div class="scroll"><table><thead><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Valor recebido</th></tr></thead><tbody id="financePaymentRows"></tbody></table></div></div>
 </section>
 <section id="reports" class="view">
 <div class="card"><h2>📊 Relatório de Vendas e Lucros</h2><p class="muted">Escolha o período para acompanhar o resultado das vendas registradas.</p><div class="grid"><div><label>Data inicial</label><input id="reportStart" type="date"></div><div><label>Data final</label><input id="reportEnd" type="date"></div></div><button onclick="renderReport()">Gerar relatório</button><button class="secondary" onclick="setReportMonth()">Mês atual</button></div>
@@ -112,8 +112,28 @@ function updateSelectedInstallments(){
  if(summary)summary.textContent=checks.length?`${checks.length} parcela(s) selecionada(s) · Total a receber: ${money(cents/100)}`:'Nenhuma parcela selecionada.';
 }
 $('paySale').addEventListener('change',renderInstallmentPicker);
+function financeDateKey(raw){
+ if(!raw)return '';
+ const d=new Date(raw);
+ if(Number.isNaN(d.getTime()))return '';
+ const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');
+ return `${y}-${m}-${day}`;
+}
+function applyFinanceFilter(){
+ const start=$('financeStart').value,end=$('financeEnd').value;
+ if(start&&end&&start>end){$('financeFilterMsg').textContent='A data inicial não pode ser posterior à data final.';return;}
+ if(start&&!end)$('financeFilterMsg').textContent='Exibindo recebimentos de '+new Date(start+'T12:00:00').toLocaleDateString('pt-BR')+'.';
+ else if(start&&end)$('financeFilterMsg').textContent='Exibindo recebimentos de '+new Date(start+'T12:00:00').toLocaleDateString('pt-BR')+' até '+new Date(end+'T12:00:00').toLocaleDateString('pt-BR')+'.';
+ else if(end)$('financeFilterMsg').textContent='Exibindo recebimentos até '+new Date(end+'T12:00:00').toLocaleDateString('pt-BR')+'.';
+ else $('financeFilterMsg').textContent='Exibindo todos os recebimentos.';
+ renderFinance();
+}
+function setFinanceToday(){const today=financeDateKey(new Date());$('financeStart').value=today;$('financeEnd').value=today;applyFinanceFilter();}
+function setFinanceMonth(){const now=new Date();const first=new Date(now.getFullYear(),now.getMonth(),1);$('financeStart').value=financeDateKey(first);$('financeEnd').value=financeDateKey(now);applyFinanceFilter();}
+function clearFinanceFilter(){$('financeStart').value='';$('financeEnd').value='';$('financeFilterMsg').textContent='Exibindo todos os recebimentos.';renderFinance();}
 function renderFinance(){
- const rows=[...payments].sort((a,b)=>new Date(b.paid_at||b.created_at||0)-new Date(a.paid_at||a.created_at||0));
+ const start=$('financeStart')?.value||'',end=$('financeEnd')?.value||'';
+ const rows=[...payments].filter(p=>{const key=financeDateKey(p.paid_at||p.created_at);if(start&&!end)return key===start;return (!start||key>=start)&&(!end||key<=end);}).sort((a,b)=>new Date(b.paid_at||b.created_at||0)-new Date(a.paid_at||a.created_at||0));
  const total=rows.reduce((sum,p)=>sum+Number(p.amount||0),0);
  $('financeReceived').textContent=money(total);
  $('financeCount').textContent=String(rows.length);
