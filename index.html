@@ -315,18 +315,22 @@ function renderSavedDueDates(sale){
  return '<div class="payment-list">'+Array.from({length:parts},(_,i)=>{const date=addMonthsClamped(String(sale.first_due_date).slice(0,10),i),amount=base+(i<extra?1:0);return '<div class="payment-item"><span class="payment-label">Parc. '+(i+1)+':</span> '+money(amount/100)+' — '+new Date(date+'T12:00:00').toLocaleDateString('pt-BR')+'</div>'}).join('')+'</div>';
 }
 async function addSale(){
+ if(window.__dianaSaleSaving)return;
  let p=products.find(x=>x.id===$('sProduct').value),q=Math.floor(+$('sQty').value),price=+$('sPrice').value,total=Math.round(q*price*100)/100,parts=Math.max(1,Math.min(36,Math.floor(+$('sParts').value)||1)),firstDue=$('sFirstDue').value;
  if(!p||q<1||q>p.quantity||!Number.isFinite(price)||price<=0)return alert('Confira produto, quantidade e preço unitário.');
  if(!firstDue){$('sFirstDue').focus();return alert('Informe a data do primeiro vencimento.');}
  if(firstDue<localDateInput(new Date()))return alert('A data do primeiro vencimento não pode ser anterior a hoje.');
- const btn=document.querySelector('#sales button[onclick="addSale()"]');if(btn){btn.disabled=true;btn.textContent='Salvando...';}
+ window.__dianaSaleSaving=true;
+ const btn=document.querySelector('#sales button[onclick="addSale()"]');
+ if(btn){btn.disabled=true;btn.textContent='Salvando...';}
+ $('sMsg').textContent='Salvando venda...';
  try{
   const {error}=await db.from('sales').insert({owner_id:user.id,product_id:p.id,client_id:$('sClient').value||null,quantity:q,unit_price:price,unit_cost:p.purchase_price,total,installments:parts,first_due_date:firstDue});
   if(error)throw error;
   $('sMsg').textContent='Venda salva com as datas das parcelas! Para registrar recebimentos, use o Financeiro.';
   await refresh();
  }catch(e){$('sMsg').textContent='Não foi possível salvar a venda: '+(e.message||e);}
- finally{if(btn){btn.disabled=false;btn.textContent='Salvar venda';}}
+ finally{window.__dianaSaleSaving=false;if(btn){btn.disabled=false;btn.textContent='Salvar venda';}}
 }
 async function pay(){let id=$('paySale').value,selected=[...document.querySelectorAll('.payPart:checked')],amount=selected.reduce((s,c)=>s+Number(c.dataset.cents)/100,0);if(!id||!selected.length||amount<=0)return alert('Selecione uma ou mais parcelas para registrar o recebimento.');let {data,error}=await db.from('sale_payments').select('amount').eq('sale_id',id);if(error)return alert(error.message);let sale=sales.find(x=>x.id===id),balance=Number(sale.total)-data.reduce((a,x)=>a+Number(x.amount),0);if(amount>balance+.001)return alert('O valor selecionado é maior que o saldo pendente.');let r=await db.from('sale_payments').insert({owner_id:user.id,sale_id:id,amount});$('payMsg').textContent=r.error?r.error.message:'Pagamento das parcelas selecionadas registrado!';if(!r.error)await refresh()}
 (async()=>{try{await loadSupabase();db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);let {data,error}=await db.auth.getSession();if(error)throw error;if(data.session){user=data.session.user;await start()}else{$('loginMsg').textContent='Conexão pronta. Entre com seu e-mail e senha.'}}catch(e){$('loginMsg').textContent=e.message||'Falha ao iniciar. Verifique a internet e recarregue o arquivo.'}})();
