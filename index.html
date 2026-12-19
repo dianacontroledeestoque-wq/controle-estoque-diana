@@ -369,8 +369,9 @@ async function saveSaleEdit(){
  try{
   if(await checkSaleHasPayments(id))throw new Error('Esta venda já tem recebimentos e está protegida contra edição.');
   const total=Math.round(Number(sale.quantity)*price*100)/100;
-  const {error}=await db.from('sales').update({unit_price:price,total,installments:parts,first_due_date:due}).eq('id',id).eq('owner_id',user.id);
+  const {data:updatedRows,error}=await db.from('sales').update({unit_price:price,total,installments:parts,first_due_date:due}).eq('id',id).eq('owner_id',user.id).select('id');
   if(error)throw error;
+  if(!updatedRows||updatedRows.length===0)throw new Error('O Supabase não confirmou a alteração. Verifique a política de UPDATE da tabela sales e o owner_id desta venda.');
   $('saleModalMsg').textContent='Venda atualizada com sucesso!';
   await refresh();
   $('saleModal').style.display='none';activeSaleActionId=null;
@@ -383,8 +384,9 @@ async function confirmDeleteSale(){
  saleActionBusy=true;$('saleModalPrimary').disabled=true;$('saleModalMsg').textContent='Verificando recebimentos...';
  try{
   if(await checkSaleHasPayments(id))throw new Error('Esta venda já tem recebimentos e não pode ser excluída.');
-  const {error}=await db.from('sales').delete().eq('id',id).eq('owner_id',user.id);
+  const {data:deletedRows,error}=await db.from('sales').delete().eq('id',id).eq('owner_id',user.id).select('id');
   if(error)throw error;
+  if(!deletedRows||deletedRows.length===0)throw new Error('O Supabase não excluiu nenhuma linha. A política de DELETE da tabela sales pode estar ausente ou o owner_id não corresponde ao usuário conectado.');
   $('saleModalMsg').textContent='Venda excluída com sucesso!';
   await refresh();
   $('saleModal').style.display='none';activeSaleActionId=null;
