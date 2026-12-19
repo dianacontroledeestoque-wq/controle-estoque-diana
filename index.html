@@ -31,7 +31,7 @@ function loadSupabase(){return new Promise((resolve,reject)=>{if(window.supabase
 <div><div class="muted">Valor de cada parcela</div><h2 id="sInstallmentPreview" style="margin:4px 0">1x de R$ 0,00</h2></div>
 </div><p id="sPreviewNote" class="muted" style="margin-bottom:0">Preencha quantidade, preço unitário e parcelas para visualizar o cálculo.</p>
 <div style="margin-top:12px"><strong>Vencimentos previstos</strong><div id="sDuePreview" class="payment-list"><span class="muted">Informe a data do primeiro vencimento.</span></div></div>
-</div><button onclick="addSale()">Salvar venda</button><p id="sMsg" class="muted"></p></div><div class="card"><h3>Vendas registradas</h3><div class="scroll"><table><thead><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Parcelas / valor de cada parcela</th><th>Total</th><th>Pago</th><th>Falta receber</th></tr></thead><tbody id="saleRows"></tbody></table></div><h3>Contas a Receber</h3><p class="muted">Acompanhe o total de cada venda, quanto já foi pago e o saldo pendente.</p><div class="scroll"><table><thead><tr><th>Cliente</th><th>Produto</th><th>Total</th><th>Pago</th><th>Falta receber</th><th>Situação</th></tr></thead><tbody id="receivableRows"></tbody></table></div></div></section>
+</div><button onclick="addSale()">Salvar venda</button><p id="sMsg" class="muted"></p></div><div class="card"><h3>Vendas registradas</h3><div class="scroll"><table><thead><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Parcelas / valor de cada parcela</th><th>Total</th><th>Pago</th><th>Falta receber</th><th>Ações</th></tr></thead><tbody id="saleRows"></tbody></table></div><h3>Contas a Receber</h3><p class="muted">Acompanhe o total de cada venda, quanto já foi pago e o saldo pendente.</p><div class="scroll"><table><thead><tr><th>Cliente</th><th>Produto</th><th>Total</th><th>Pago</th><th>Falta receber</th><th>Situação</th></tr></thead><tbody id="receivableRows"></tbody></table></div></div></section>
 <section id="finance" class="view">
 <div class="grid"><div class="card"><div class="muted">Total recebido de clientes</div><h2 id="financeReceived">R$ 0,00</h2></div><div class="card"><div class="muted">Quantidade de pagamentos</div><h2 id="financeCount">0</h2></div></div>
 <div class="card"><h2>Registrar recebimento de cliente</h2><p class="muted">Todos os recebimentos devem ser lançados por aqui.</p><label>Venda pendente</label><select id="paySale"></select>
@@ -94,7 +94,7 @@ $('productRows').innerHTML=products.map(x=>`<tr><td>${x.image_data?`<img class="
 let opts=products.map(x=>`<option value="${x.id}">${esc(x.name)} · saldo ${x.quantity}</option>`).join('');$('mProduct').innerHTML=opts;$('sProduct').innerHTML=opts;$('sClient').innerHTML='<option value="">Sem cliente vinculado</option>'+contacts.filter(x=>x.type==='cliente').map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');if(!$('sPrice').value&&products.length)$('sPrice').value=Number(products[0].sale_price||0).toFixed(2);updateSalePreview();
 renderContactHistory();
 $('moveRows').innerHTML=m.data.map(x=>`<tr><td>${new Date(x.created_at).toLocaleString('pt-BR')}</td><td>${x.type}</td><td>${esc(products.find(p=>p.id===x.product_id)?.name||'')}</td><td>${x.quantity}</td><td>${esc(x.note||'')}</td></tr>`).join('');
-$('saleRows').innerHTML=sales.map(x=>{let client=contacts.find(c=>c.id===x.client_id);let balance=Math.max(0,Number(x.total)-(paid[x.id]||0));let parts=Math.max(1,Number(x.installments)||1);let schedule=renderSavedDueDates(x);return `<tr><td>${new Date(x.created_at).toLocaleDateString('pt-BR')}</td><td><b>${esc(client?.name||'Sem cliente')}</b></td><td>${esc(products.find(p=>p.id===x.product_id)?.name||'')}</td><td>${installmentText(x.total,parts)}${schedule}</td><td>${money(x.total)}</td><td>${money(paid[x.id]||0)}</td><td>${money(balance)}</td></tr>`}).join('')||'<tr><td colspan="7">Nenhuma venda.</td></tr>';
+$('saleRows').innerHTML=sales.map(x=>{let client=contacts.find(c=>c.id===x.client_id);let balance=Math.max(0,Number(x.total)-(paid[x.id]||0));let parts=Math.max(1,Number(x.installments)||1);let schedule=renderSavedDueDates(x);let hasPayments=Number(paid[x.id]||0)>0.009;let actions=hasPayments?'<span class="muted">Protegida</span>':`<button type="button" class="secondary" style="margin:2px" onclick="editSale('${x.id}')">Editar</button><button type="button" class="secondary" style="margin:2px;background:#fff0f0;color:#a11" onclick="deleteSale('${x.id}')">Excluir</button>`;return `<tr><td>${new Date(x.created_at).toLocaleDateString('pt-BR')}</td><td><b>${esc(client?.name||'Sem cliente')}</b></td><td>${esc(products.find(p=>p.id===x.product_id)?.name||'')}</td><td>${installmentText(x.total,parts)}${schedule}</td><td>${money(x.total)}</td><td>${money(paid[x.id]||0)}</td><td>${money(balance)}</td><td>${actions}</td></tr>`}).join('')||'<tr><td colspan="8">Nenhuma venda.</td></tr>';
 $('receivableRows').innerHTML=sales.map(x=>{let balance=Math.max(0,Number(x.total)-(paid[x.id]||0));let client=contacts.find(c=>c.id===x.client_id);let schedule=renderSavedDueDates(x);return `<tr><td>${esc(client?.name||'Sem cliente')}${schedule}</td><td>${esc(products.find(p=>p.id===x.product_id)?.name||'')}</td><td>${money(x.total)}</td><td>${money(paid[x.id]||0)}</td><td>${money(balance)}</td><td>${balance<=0.009?'PAGA':'PENDENTE'}</td></tr>`}).join('')||'<tr><td colspan="6">Nenhuma conta a receber.</td></tr>';
 $('paySale').innerHTML=sales.filter(x=>Number(x.total)>(paid[x.id]||0)).map(x=>{let client=contacts.find(c=>c.id===x.client_id);let clientName=client?.name||'Sem cliente';let productName=products.find(p=>p.id===x.product_id)?.name||'Venda';return `<option value="${x.id}">${esc(clientName)} — ${esc(productName)} · falta ${money(Number(x.total)-(paid[x.id]||0))}</option>`}).join('')||'<option value="">Nenhuma venda pendente</option>';renderInstallmentPicker();renderFinance();renderInventory();if(!$('reportStart').value&&!$('reportEnd').value)setReportMonth();else renderReport()}
 
@@ -331,6 +331,56 @@ async function addSale(){
   await refresh();
  }catch(e){$('sMsg').textContent='Não foi possível salvar a venda: '+(e.message||e);}
  finally{window.__dianaSaleSaving=false;if(btn){btn.disabled=false;btn.textContent='Salvar venda';}}
+}
+let saleActionBusy=false;
+async function checkSaleHasPayments(id){
+ const {data,error}=await db.from('sale_payments').select('id,amount').eq('sale_id',id);
+ if(error)throw error;
+ return (data||[]).some(p=>Number(p.amount||0)>0.009);
+}
+async function editSale(id){
+ if(saleActionBusy)return;
+ const sale=sales.find(x=>x.id===id);if(!sale)return alert('Venda não encontrada. Atualize a página e tente novamente.');
+ try{if(await checkSaleHasPayments(id))return alert('Esta venda já tem recebimentos e está protegida contra edição.');}
+ catch(e){return alert('Não foi possível verificar os recebimentos: '+(e.message||e));}
+ const priceText=prompt('Preço unitário da venda:',String(Number(sale.unit_price||0).toFixed(2)).replace('.',','));
+ if(priceText===null)return;
+ const cleanPrice=Number(priceText.trim().replace(/\./g,'').replace(',','.'));
+ if(!Number.isFinite(cleanPrice)||cleanPrice<=0)return alert('Informe um preço unitário válido.');
+ const partsText=prompt('Quantidade de parcelas (de 1 a 36):',String(sale.installments||1));
+ if(partsText===null)return;
+ const parts=Number(partsText);
+ if(!Number.isInteger(parts)||parts<1||parts>36)return alert('Informe de 1 a 36 parcelas.');
+ const dueText=prompt('Data do primeiro vencimento (AAAA-MM-DD):',String(sale.first_due_date||'').slice(0,10));
+ if(dueText===null)return;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(dueText)||Number.isNaN(new Date(dueText+'T12:00:00').getTime()))return alert('Informe a data no formato AAAA-MM-DD.');
+ if(!confirm('Salvar as alterações desta venda?'))return;
+ saleActionBusy=true;const buttons=[...document.querySelectorAll('#saleRows button')];buttons.forEach(b=>b.disabled=true);
+ try{
+  if(await checkSaleHasPayments(id))throw new Error('Esta venda recebeu um pagamento enquanto você editava. Nenhuma alteração foi feita.');
+  const total=Math.round(Number(sale.quantity)*cleanPrice*100)/100;
+  const {error}=await db.from('sales').update({unit_price:cleanPrice,total,installments:parts,first_due_date:dueText}).eq('id',id).eq('owner_id',user.id);
+  if(error)throw error;
+  alert('Venda atualizada com sucesso. Produto e quantidade foram mantidos para proteger o estoque.');
+  await refresh();
+ }catch(e){alert('Não foi possível editar a venda: '+(e.message||e));}
+ finally{saleActionBusy=false;buttons.forEach(b=>b.disabled=false);}
+}
+async function deleteSale(id){
+ if(saleActionBusy)return;
+ const sale=sales.find(x=>x.id===id);if(!sale)return alert('Venda não encontrada. Atualize a página e tente novamente.');
+ try{if(await checkSaleHasPayments(id))return alert('Esta venda já tem recebimentos e não pode ser excluída.');}
+ catch(e){return alert('Não foi possível verificar os recebimentos: '+(e.message||e));}
+ if(!confirm('Excluir esta venda definitivamente? Esta ação não pode ser desfeita.'))return;
+ saleActionBusy=true;const buttons=[...document.querySelectorAll('#saleRows button')];buttons.forEach(b=>b.disabled=true);
+ try{
+  if(await checkSaleHasPayments(id))throw new Error('Esta venda recebeu um pagamento e não pode ser excluída.');
+  const {error}=await db.from('sales').delete().eq('id',id).eq('owner_id',user.id);
+  if(error)throw error;
+  alert('Venda excluída.');
+  await refresh();
+ }catch(e){alert('Não foi possível excluir a venda: '+(e.message||e));}
+ finally{saleActionBusy=false;buttons.forEach(b=>b.disabled=false);}
 }
 async function pay(){let id=$('paySale').value,selected=[...document.querySelectorAll('.payPart:checked')],amount=selected.reduce((s,c)=>s+Number(c.dataset.cents)/100,0);if(!id||!selected.length||amount<=0)return alert('Selecione uma ou mais parcelas para registrar o recebimento.');let {data,error}=await db.from('sale_payments').select('amount').eq('sale_id',id);if(error)return alert(error.message);let sale=sales.find(x=>x.id===id),balance=Number(sale.total)-data.reduce((a,x)=>a+Number(x.amount),0);if(amount>balance+.001)return alert('O valor selecionado é maior que o saldo pendente.');let r=await db.from('sale_payments').insert({owner_id:user.id,sale_id:id,amount});$('payMsg').textContent=r.error?r.error.message:'Pagamento das parcelas selecionadas registrado!';if(!r.error)await refresh()}
 (async()=>{try{await loadSupabase();db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);let {data,error}=await db.auth.getSession();if(error)throw error;if(data.session){user=data.session.user;await start()}else{$('loginMsg').textContent='Conexão pronta. Entre com seu e-mail e senha.'}}catch(e){$('loginMsg').textContent=e.message||'Falha ao iniciar. Verifique a internet e recarregue o arquivo.'}})();
