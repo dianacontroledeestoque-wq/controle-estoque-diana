@@ -204,6 +204,9 @@ function openPaymentReceipt(paymentId){
  const product=products.find(x=>x.id===sale.product_id);
  const paymentDate=payment.paid_at||payment.created_at;
  const dateText=paymentDate&&!Number.isNaN(new Date(paymentDate).getTime())?new Date(paymentDate).toLocaleDateString('pt-BR'):'Data não informada';
+ const paymentMethod=payment.payment_method||sale.payment_method||'Não informada';
+ const isCreditCard=paymentMethod==='Cartão de crédito';
+ const creditInstallments=Math.max(1,Math.min(10,Number(sale.credit_card_installments)||1));
  const chronological=[...payments].filter(x=>x.sale_id===sale.id).sort((a,b)=>{
   const da=new Date(a.paid_at||a.created_at||0).getTime(),db=new Date(b.paid_at||b.created_at||0).getTime();
   return da-db||String(a.id).localeCompare(String(b.id));
@@ -221,6 +224,7 @@ function openPaymentReceipt(paymentId){
  <div class="line"><div class="label">Recebemos de</div><div class="value">${safe(client?.name||'Cliente não identificado')}</div></div>
  <div class="line"><div class="label">Número do pedido</div><div class="value">${safe(sale.order_number||'Não informado')}</div></div>
  <div class="grid"><div class="line"><div class="label">Telefone</div><div class="value">${safe(client?.phone||'Não informado')}</div></div><div class="line"><div class="label">Data do pagamento</div><div class="value">${safe(dateText)}</div></div></div>
+ <div class="grid"><div class="line"><div class="label">Forma de pagamento</div><div class="value">\${safe(paymentMethod)}</div></div>\${isCreditCard?'<div class="line"><div class="label">Parcelamento no cartão</div><div class="value">'+creditInstallments+'x '+(creditInstallments===1?'(à vista)':'sem juros')+'</div></div>':''}</div>
  <div class="line"><div class="label">Produto</div><div class="value">${safe(product?.name||'Produto não identificado')}</div></div>
  <div class="grid"><div class="line"><div class="label">Valor deste pagamento</div><div class="value amount">${money(payment.amount)}</div></div><div class="line"><div class="label">Valor total da venda</div><div class="value">${money(totalSale)}</div></div></div>
  <div class="grid"><div class="line"><div class="label">Total acumulado pago até este recibo</div><div class="value">${money(cumulative)}</div></div><div class="line"><div class="label">Saldo restante</div><div class="value">${balance<=0.009?'<span style="color:#16803c;font-weight:700">Quitado</span>':money(balance)}</div></div></div>
