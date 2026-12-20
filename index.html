@@ -346,18 +346,28 @@ function renderSavedDueDates(sale){
 function filterSalesOrders(value){const term=String(value||'').trim().toLowerCase();document.querySelectorAll('#saleRows tr').forEach(row=>{row.style.display=!term||row.cells[0]?.textContent.toLowerCase().includes(term)?'':'none';});}
 async function addSale(){
  if(window.__dianaSaleSaving)return;
- let p=products.find(x=>x.id===$('sProduct').value),q=Math.floor(+$('sQty').value),price=+$('sPrice').value,total=Math.round(q*price*100)/100,parts=Math.max(1,Math.min(36,Math.floor(+$('sParts').value)||1)),firstDue=$('sFirstDue').value;
+ const method=$('sPaymentMethod').value;
+ const paidNow=['Pix','Cartão de débito','Cartão de crédito'].includes(method);
+ let p=products.find(x=>x.id===$('sProduct').value),q=Math.floor(+$('sQty').value),price=+$('sPrice').value,total=Math.round(q*price*100)/100,parts=paidNow?1:Math.max(1,Math.min(36,Math.floor(+$('sParts').value)||1)),firstDue=$('sFirstDue').value;
  if(!p||q<1||q>p.quantity||!Number.isFinite(price)||price<=0)return alert('Confira produto, quantidade e preço unitário.');
- if(!firstDue){$('sFirstDue').focus();return alert('Informe a data do primeiro vencimento.');}
- if(firstDue<localDateInput(new Date()))return alert('A data do primeiro vencimento não pode ser anterior a hoje.');
+ if(!paidNow&&!firstDue){$('sFirstDue').focus();return alert('Informe a data do primeiro vencimento.');}
+ if(!paidNow&&firstDue<localDateInput(new Date()))return alert('A data do primeiro vencimento não pode ser anterior a hoje.');
+ if(paidNow)firstDue=localDateInput(new Date());
  window.__dianaSaleSaving=true;
  const btn=document.querySelector('#sales button[onclick="addSale()"]');
  if(btn){btn.disabled=true;btn.textContent='Salvando...';}
  $('sMsg').textContent='Salvando venda...';
  try{
-  const {error}=await db.from('sales').insert({owner_id:user.id,product_id:p.id,client_id:$('sClient').value||null,payment_method:$('sPaymentMethod').value,credit_card_installments:$('sPaymentMethod').value==='Cartão de crédito'?Number($('creditCardInstallments').value):1,quantity:q,unit_price:price,unit_cost:p.purchase_price,total,installments:parts,first_due_date:firstDue});
+  const {data:createdSale,error}=await db.from('sales').insert({owner_id:user.id,product_id:p.id,client_id:$('sClient').value||null,payment_method:method,credit_card_installments:method==='Cartão de crédito'?Number($('creditCardInstallments').value||1):1,quantity:q,unit_price:price,unit_cost:p.purchase_price,total,installments:parts,first_due_date:firstDue}).select().single();
   if(error)throw error;
-  $('sMsg').textContent='Venda salva com as datas das parcelas! Para registrar recebimentos, use o Financeiro.';
+  if(paidNow){
+   const paymentResult=await db.from('sale_payments').insert({owner_id:user.id,sale_id:createdSale.id,amount:total,payment_method:method});
+   if(paymentResult.error){
+    await db.from('sales').delete().eq('id',createdSale.id);
+    throw paymentResult.error;
+   }
+  }
+  $('sMsg').textContent=paidNow?'Venda salva e pagamento registrado automaticamente! Não é necessário lançar recebimento no Financeiro.':'Venda salva com as datas das parcelas! Registre os recebimentos quando o cliente pagar.';
   await refresh();
  }catch(e){$('sMsg').textContent='Não foi possível salvar a venda: '+(e.message||e);}
  finally{window.__dianaSaleSaving=false;if(btn){btn.disabled=false;btn.textContent='Salvar venda';}}
