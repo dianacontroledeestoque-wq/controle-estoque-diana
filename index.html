@@ -219,7 +219,7 @@ function openPaymentReceipt(paymentId){
  <div class="grid"><div class="line"><div class="label">Telefone</div><div class="value">${safe(client?.phone||'Não informado')}</div></div><div class="line"><div class="label">Data do pagamento</div><div class="value">${safe(dateText)}</div></div></div>
  <div class="line"><div class="label">Produto</div><div class="value">${safe(product?.name||'Produto não identificado')}</div></div>
  <div class="grid"><div class="line"><div class="label">Valor deste pagamento</div><div class="value amount">${money(payment.amount)}</div></div><div class="line"><div class="label">Valor total da venda</div><div class="value">${money(totalSale)}</div></div></div>
- <div class="grid"><div class="line"><div class="label">Total acumulado pago até este recibo</div><div class="value">${money(cumulative)}</div></div><div class="line"><div class="label">Saldo restante</div><div class="value">${money(balance)}</div></div></div>
+ <div class="grid"><div class="line"><div class="label">Total acumulado pago até este recibo</div><div class="value">${money(cumulative)}</div></div><div class="line"><div class="label">Saldo restante</div><div class="value">${balance<=0.009?'<span style="color:#16803c;font-weight:700">Quitado</span>':money(balance)}</div></div></div>
  <p style="margin-top:24px">Declaramos o recebimento do valor acima referente à compra do produto identificado neste recibo.</p>
  <div class="signatures"><div>Assinatura do cliente</div><div>Assinatura do responsável</div></div>
  <p class="footer">Recibo emitido pelo Controle de Estoque – Diana Tupperware.</p></div>
