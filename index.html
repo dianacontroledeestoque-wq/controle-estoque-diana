@@ -53,7 +53,7 @@ function loadSupabase(){return new Promise((resolve,reject)=>{if(window.supabase
 <div style="margin-top:12px"><strong>Vencimentos previstos</strong><div id="sDuePreview" class="payment-list"><span class="muted">Informe a data do primeiro vencimento.</span></div></div>
 </div><button onclick="addSale()">Salvar venda</button><p id="sMsg" class="muted"></p></div><div class="card"><h3>Vendas registradas</h3><div class="scroll"><table><thead><tr><th>Data</th><th>Cliente</th><th>Produto</th><th>Forma de pagamento</th><th>Parcelas / valor de cada parcela</th><th>Total</th><th>Pago</th><th>Falta receber</th><th>Ações</th></tr></thead><tbody id="saleRows"></tbody></table></div><h3>Contas a Receber</h3><p class="muted">Acompanhe o total de cada venda, quanto já foi pago e o saldo pendente.</p><div class="scroll"><table><thead><tr><th>Cliente</th><th>Produto</th><th>Total</th><th>Pago</th><th>Falta receber</th><th>Situação</th></tr></thead><tbody id="receivableRows"></tbody></table></div></div></section>
 <section id="finance" class="view">
-<div class="grid"><div class="card"><div class="muted">Total recebido de clientes</div><h2 id="financeReceived">R$ 0,00</h2></div><div class="card"><div class="muted">Quantidade de pagamentos</div><h2 id="financeCount">0</h2></div></div>
+<div class="grid"><div class="card"><div class="muted">Total recebido de clientes</div><h2 id="financeReceived">R$ 0,00</h2></div><div class="card"><div class="muted">Registro total a receber</div><h2 id="financeReceivable">R$ 0,00</h2><button type="button" onclick="openReceivables()">Ver registros a receber</button></div><div class="card"><div class="muted">Quantidade de pagamentos</div><h2 id="financeCount">0</h2></div></div>
 <div class="card"><h2>Registrar recebimento de cliente</h2><p class="muted">Todos os recebimentos devem ser lançados por aqui.</p><label>Venda pendente</label><select id="paySale"></select>
 <div id="installmentPicker" style="margin-top:12px"></div>
 <label>Forma de pagamento</label><select id="payPaymentMethod"><option value="Pix">Pix</option><option value="Cartão de crédito">Cartão de crédito</option><option value="Cartão de débito">Cartão de débito</option></select>
@@ -171,11 +171,15 @@ function applyFinanceFilter(){
 function setFinanceToday(){const today=financeDateKey(new Date());$('financeStart').value=today;$('financeEnd').value=today;applyFinanceFilter();}
 function setFinanceMonth(){const now=new Date();const first=new Date(now.getFullYear(),now.getMonth(),1);$('financeStart').value=financeDateKey(first);$('financeEnd').value=financeDateKey(now);applyFinanceFilter();}
 function clearFinanceFilter(){$('financeStart').value='';$('financeEnd').value='';$('financeFilterMsg').textContent='Exibindo todos os recebimentos.';renderFinance();}
+function openReceivables(){const tab=document.querySelector('[data-tab="sales"]');if(tab)tab.click();setTimeout(()=>{const target=document.getElementById('receivableRows');if(target)target.closest('.card')?.scrollIntoView({behavior:'smooth',block:'start'});},100);}
 function renderFinance(){
  const start=$('financeStart')?.value||'',end=$('financeEnd')?.value||'';
  const rows=[...payments].filter(p=>{const key=financeDateKey(p.paid_at||p.created_at);if(start&&!end)return key===start;return (!start||key>=start)&&(!end||key<=end);}).sort((a,b)=>new Date(b.paid_at||b.created_at||0)-new Date(a.paid_at||a.created_at||0));
  const total=rows.reduce((sum,p)=>sum+Number(p.amount||0),0);
  $('financeReceived').textContent=money(total);
+ const paidBySale={};payments.forEach(p=>{paidBySale[p.sale_id]=(paidBySale[p.sale_id]||0)+Number(p.amount||0)});
+ const totalReceivable=sales.reduce((sum,x)=>sum+Math.max(0,Number(x.total||0)-(paidBySale[x.id]||0)),0);
+ $('financeReceivable').textContent=money(totalReceivable);
  $('financeCount').textContent=String(rows.length);
  $('financePaymentRows').innerHTML=rows.map(p=>{
   const sale=sales.find(x=>x.id===p.sale_id);
