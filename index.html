@@ -32,7 +32,7 @@ function loadSupabase(){return new Promise((resolve,reject)=>{if(window.supabase
 <header><h1>🌸 CONTROLE DE ESTOQUE – DIANA TUPPERWARE</h1><small>Estoque, vendas e clientes</small></header><main>
 <section id="loginPanel" class="card"><h2>Entrar no aplicativo</h2><p class="muted">Use o e-mail e a senha cadastrados no Supabase.</p><label>E-mail</label><input id="email" type="email" value="dianacontroledeestoque@gmail.com"><label>Senha</label><input id="password" type="password"><button id="loginBtn" type="button" onclick="window.signIn()">Entrar</button><p id="loginMsg" class="muted"></p></section>
 <section id="app" style="display:none"><div class="card"><span id="who"></span><button class="secondary" style="float:right" onclick="logout()">Sair</button><p class="muted">Conectado à nuvem. Os dados são protegidos pelas políticas RLS do Supabase.</p></div>
-<nav class="nav"><button class="active" data-tab="home">Resumo</button><button data-tab="products">Produtos</button><button data-tab="inventory">Inventário</button><button data-tab="moves">Entradas e saídas</button><button data-tab="contacts">Clientes/fornecedores</button><button data-tab="sales">Vendas</button><button data-tab="finance">Financeiro</button><button data-tab="reports">Relatórios</button></nav>
+<nav class="nav"><button class="active" data-tab="home">Resumo</button><button data-tab="products">Produtos</button><button data-tab="inventory">Inventário</button><button data-tab="moves">Entradas e saídas</button><button data-tab="clients">Clientes</button><button data-tab="suppliers">Fornecedores</button><button data-tab="sales">Vendas</button><button data-tab="finance">Financeiro</button><button data-tab="reports">Relatórios</button></nav>
 <section id="home" class="view active card"><h2>Olá, Diana! 💗</h2><p id="summary"></p><div class="scroll"><table><thead><tr><th>Produto</th><th>Saldo</th><th>Compra</th><th>Venda</th></tr></thead><tbody id="homeRows"></tbody></table></div></section>
 <section id="products" class="view"><div class="card"><h2>Cadastrar produto</h2><div class="grid"><div><label>Nome</label><input id="pName"></div><div><label>Código</label><input id="pCode"></div><div><label>Categoria</label><input id="pCat"></div><div><label>Quantidade inicial</label><input id="pQty" type="number" min="0" value="0"></div><div><label>Preço de compra</label><input id="pBuy" type="number" min="0" step=".01"></div><div><label>Preço de venda</label><input id="pSell" type="number" min="0" step=".01"></div><div><label>Foto do produto</label><input id="pPhoto" type="file" accept="image/*" onchange="previewProductPhoto(event)"><img id="pPhotoPreview" class="product-photo" alt="Prévia da foto" style="display:none"><p class="muted">Selecione uma foto do celular ou computador.</p></div></div><button id="saveProductBtn" onclick="addProduct()">Salvar produto</button><p id="pMsg" class="muted"></p></div><div class="card"><h3>Produtos cadastrados</h3><div class="scroll"><table><thead><tr><th>Foto</th><th>Produto</th><th>Código</th><th>Categoria</th><th>Saldo</th><th>Compra</th><th>Venda</th><th>Ações</th></tr></thead><tbody id="productRows"></tbody></table></div></div></section>
 <section id="inventory" class="view">
@@ -40,15 +40,8 @@ function loadSupabase(){return new Promise((resolve,reject)=>{if(window.supabase
 <div class="card"><h3>Conferência por produto</h3><div class="scroll"><table><thead><tr><th>Produto / código</th><th>Saldo sistema</th><th>Contagem física</th><th>Diferença</th><th>Valor custo contado</th></tr></thead><tbody id="inventoryRows"></tbody></table></div><p class="muted">Diferença positiva = sobra. Diferença negativa = falta. Só serão ajustados os produtos cuja contagem for diferente do saldo.</p><button onclick="applyInventory()">Aplicar ajustes do inventário</button><p id="invMsg" class="muted"></p></div>
 </section>
 <section id="moves" class="view card"><h2>Movimentar estoque</h2><label>Tipo</label><select id="mType"><option value="entrada">Entrada</option><option value="saida">Saída</option></select><label>Produto</label><select id="mProduct"></select><label>Quantidade</label><input id="mQty" type="number" min="1"><label>Quem está incluindo/registrando?</label><input id="mResponsible" type="text" placeholder="Digite o nome de quem está fazendo a movimentação"><label>Observação</label><input id="mNote"><button id="saveMovementBtn" onclick="addMovement()">Registrar movimentação</button><p id="mMsg" class="muted"></p><h3>Histórico</h3><div class="scroll"><table><tbody id="moveRows"></tbody></table></div></section>
-<section id="contacts" class="view">
-<div class="card">
-<h2>Clientes e fornecedores</h2>
-<p class="muted">Escolha abaixo qual cadastro deseja abrir.</p>
-<div class="contact-tabs" aria-label="Tipo de cadastro">
-<button id="contactClientTab" class="active" type="button" onclick="switchContactForm('cliente')">CLIENTES</button>
-<button id="contactSupplierTab" class="secondary" type="button" onclick="switchContactForm('fornecedor')">FORNECEDORES</button>
-</div>
-</div>
+<section id="clients" class="view">
+<div class="card"><h2>Clientes</h2><p class="muted">Cadastro e histórico de clientes.</p></div>
 <div id="clientFormPanel" class="contact-form-panel active card"><h3>Novo cliente</h3>
 <label>Nome</label><input id="cName" autocomplete="name">
 <label>Telefone</label><input id="cPhone" type="tel" autocomplete="tel">
@@ -61,6 +54,10 @@ function loadSupabase(){return new Promise((resolve,reject)=>{if(window.supabase
 <div class="grid"><div><label>Cidade</label><input id="cCity" autocomplete="address-level2"></div><div><label>Estado (UF)</label><input id="cState" maxlength="2" autocomplete="address-level1"></div></div>
 <button id="saveClientBtn" onclick="addContact('cliente')">Salvar cliente</button><button type="button" class="secondary" onclick="cancelContactEdit()">Cancelar edição</button><p id="clientMsg" class="muted"></p>
 </div>
+<div class="card"><h3>Histórico de clientes cadastrados</h3><div id="clientContactRows"></div></div>
+</section>
+<section id="suppliers" class="view">
+<div class="card"><h2>Fornecedores</h2><p class="muted">Cadastro e histórico de fornecedores.</p></div>
 <div id="supplierFormPanel" class="contact-form-panel card"><h3>Novo fornecedor</h3>
 <label>Nome</label><input id="fName" autocomplete="organization">
 <label>Telefone / Contato</label><input id="fPhone" type="tel" autocomplete="tel">
@@ -73,7 +70,8 @@ function loadSupabase(){return new Promise((resolve,reject)=>{if(window.supabase
 <div class="grid"><div><label>Cidade</label><input id="fCity" autocomplete="address-level2"></div><div><label>Estado (UF)</label><input id="fState" maxlength="2" autocomplete="address-level1"></div></div>
 <button id="saveSupplierBtn" onclick="addContact('fornecedor')">Salvar fornecedor</button><button type="button" class="secondary" onclick="cancelContactEdit()">Cancelar edição</button><p id="supplierMsg" class="muted"></p>
 </div>
-<div class="card"><h3>Histórico de cadastros</h3><div class="contact-tabs"><button id="showClientsBtn" class="active" type="button" onclick="showContactHistory('cliente')">CLIENTES</button><button id="showSuppliersBtn" class="secondary" type="button" onclick="showContactHistory('fornecedor')">FORNECEDORES</button></div><div id="contactHistoryTitle" class="muted">Histórico de clientes cadastrados</div><div id="contactRows"></div></div></section>
+<div class="card"><h3>Histórico de fornecedores cadastrados</h3><div id="supplierContactRows"></div></div>
+</section>
 <section id="sales" class="view"><div class="card"><h2>Registrar venda</h2><label>Produto</label><select id="sProduct"></select><label>Cliente</label><select id="sClient"></select><div class="grid"><div><label>Quantidade</label><input id="sQty" type="number" min="1" value="1"></div><div><label>Preço unitário</label><input id="sPrice" type="number" min="0" step=".01"></div><div><label>Parcelas</label><input id="sParts" type="number" min="1" max="36" value="1"></div></div>
 <label>Forma de pagamento</label><select id="sPaymentMethod"><option value="Pix">Pix</option><option value="Cartão de crédito">Cartão de crédito</option><option value="Cartão de débito">Cartão de débito</option><option value="Dinheiro">Dinheiro</option><option value="Transferência bancária">Transferência bancária</option><option value="Outro">Outro</option></select>
 <div id="creditInstallmentsWrap" style="display:none"><label>Parcelamento no cartão de crédito (sem juros)</label><select id="creditCardInstallments"><option value="1">1x sem juros</option><option value="2">2x sem juros</option><option value="3">3x sem juros</option><option value="4">4x sem juros</option><option value="5">5x sem juros</option><option value="6">6x sem juros</option><option value="7">7x sem juros</option><option value="8">8x sem juros</option><option value="9">9x sem juros</option><option value="10">10x sem juros</option></select><p class="muted">O valor total da venda será dividido igualmente, sem acréscimo de juros.</p></div>
@@ -268,27 +266,23 @@ function openPaymentReceipt(paymentId){
  receiptWindow.document.close();
  receiptWindow.focus();
 }
-function showContactHistory(type){
- contactHistoryType=type;
- $('showClientsBtn').classList.toggle('active',type==='cliente');
- $('showClientsBtn').classList.toggle('secondary',type!=='cliente');
- $('showSuppliersBtn').classList.toggle('active',type==='fornecedor');
- $('showSuppliersBtn').classList.toggle('secondary',type!=='fornecedor');
- $('contactHistoryTitle').textContent=type==='cliente'?'Histórico de clientes cadastrados':'Histórico de fornecedores cadastrados';
- renderContactHistory();
-}
+function showContactHistory(type){const tab=type==='cliente'?'clients':'suppliers';const button=document.querySelector('.nav button[data-tab="'+tab+'"]');if(button)button.click();renderContactHistory();}
 function renderContactHistory(){
- const list=contacts.filter(x=>x.type===contactHistoryType);
- $('contactRows').innerHTML=list.map(x=>{
-  const address=[x.street,x.number,x.complement,x.neighborhood,x.city,x.state].filter(Boolean).join(', ');
-  return `<div class="contact-row"><div class="contact-head">
-   <b>${esc(x.name)}</b>
-   <br><span class="muted">Telefone / contato: ${esc(x.phone||'—')}</span>
-   <br><span class="muted">E-mail: ${esc(x.email||'—')}</span>
-   <br><span class="muted">CEP: ${esc(x.cep||'—')}</span>
-   <br><span class="muted">Endereço: ${esc(address||'—')}</span>
-  </div><button type="button" style="margin-top:10px" onclick="editContact('${x.id}')">✏️ Editar</button> <button type="button" class="secondary" style="margin-top:10px;background:#fff0f0;color:#a11" onclick="deleteContact('${x.id}')">Excluir</button></div>`;
- }).join('')||`<p class="muted">Nenhum ${contactHistoryType==='cliente'?'cliente':'fornecedor'} cadastrado ainda.</p>`;
+ const renderList=(type,target)=>{
+  const list=contacts.filter(x=>x.type===type);
+  $(target).innerHTML=list.map(x=>{
+   const address=[x.street,x.number,x.complement,x.neighborhood,x.city,x.state].filter(Boolean).join(', ');
+   return `<div class="contact-row"><div class="contact-head">
+    <b>${esc(x.name)}</b>
+    <br><span class="muted">Telefone / contato: ${esc(x.phone||'—')}</span>
+    <br><span class="muted">E-mail: ${esc(x.email||'—')}</span>
+    <br><span class="muted">CEP: ${esc(x.cep||'—')}</span>
+    <br><span class="muted">Endereço: ${esc(address||'—')}</span>
+   </div><button type="button" style="margin-top:10px" onclick="editContact('${x.id}')">✏️ Editar</button> <button type="button" class="secondary" style="margin-top:10px;background:#fff0f0;color:#a11" onclick="deleteContact('${x.id}')">Excluir</button></div>`;
+  }).join('')||`<p class="muted">Nenhum ${type==='cliente'?'cliente':'fornecedor'} cadastrado ainda.</p>`;
+ };
+ renderList('cliente','clientContactRows');
+ renderList('fornecedor','supplierContactRows');
 }
 function renderInventory(){if(!$('invDate').value)$('invDate').value=localDateInput(new Date());$('invCostValue').textContent=money(products.reduce((a,p)=>a+Number(p.quantity||0)*Number(p.purchase_price||0),0));$('invSaleValue').textContent=money(products.reduce((a,p)=>a+Number(p.quantity||0)*Number(p.sale_price||0),0));$('inventoryRows').innerHTML=products.map(p=>`<tr><td>${esc(p.name)}<br><span class="muted">${esc(p.code||'Sem código')}</span></td><td>${Number(p.quantity||0)}</td><td><input aria-label="Contagem física de ${esc(p.name)}" id="inv_${p.id}" type="number" min="0" step="1" value="${Number(p.quantity||0)}" style="min-width:85px" oninput="updateInventoryPreview('${p.id}')"></td><td id="invDiff_${p.id}">0</td><td id="invValue_${p.id}">${money(Number(p.quantity||0)*Number(p.purchase_price||0))}</td></tr>`).join('')||'<tr><td colspan="5">Nenhum produto cadastrado.</td></tr>';updateInventoryPreview()}
 function updateInventoryPreview(id){let list=id?[products.find(p=>p.id===id)].filter(Boolean):products;list.forEach(p=>{let field=$('inv_'+p.id);if(!field)return;let raw=field.value,qty=raw===''?0:Math.max(0,Math.floor(Number(raw)||0)),diff=qty-Number(p.quantity||0);$('invDiff_'+p.id).textContent=(diff>0?'+':'')+diff;$('invValue_'+p.id).textContent=money(qty*Number(p.purchase_price||0))})}
@@ -321,12 +315,11 @@ function editContact(id){
  const c=contacts.find(x=>x.id===id);if(!c)return alert('Cadastro não encontrado. Atualize a página e tente novamente.');
  const client=c.type==='cliente',prefix=client?'c':'f';
  contactEditId=c.id;
- switchContactForm(c.type);
+ const navTab=document.querySelector('.nav button[data-tab=\"'+(client?'clients':'suppliers')+'\"]');if(navTab)navTab.click();
  const fields={Name:c.name||'',Phone:c.phone||'',Email:c.email||'',Cep:c.cep||'',Street:c.street||'',Number:c.number||'',Complement:c.complement||'',Neighborhood:c.neighborhood||'',City:c.city||'',State:c.state||''};
  Object.entries(fields).forEach(([field,value])=>{const el=$(prefix+field);if(el)el.value=value;});
  $(client?'clientMsg':'supplierMsg').textContent='Editando cadastro. Altere os dados e clique em Salvar alterações.';
  $(client?'saveClientBtn':'saveSupplierBtn').textContent='Salvar alterações';
- $('contactHistoryTitle').scrollIntoView({behavior:'smooth',block:'start'});
  $(client?'clientFormPanel':'supplierFormPanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function cancelContactEdit(){
@@ -339,7 +332,7 @@ async function deleteContact(id){
  if(contactDeleting)return;
  const c=contacts.find(x=>x.id===id);if(!c)return alert('Contato não encontrado. Atualize a página e tente novamente.');
  if(!confirm(`Deseja excluir o cadastro de ${c.type} \"${c.name}\"? Esta ação não pode ser desfeita.`))return;
- contactDeleting=true;const buttons=[...document.querySelectorAll('#contactRows button')];buttons.forEach(b=>b.disabled=true);
+ contactDeleting=true;const buttons=[...document.querySelectorAll('#clientContactRows button, #supplierContactRows button')];buttons.forEach(b=>b.disabled=true);
  try{
   if(c.type==='cliente'){
    const {count,error}=await db.from('sales').select('id',{count:'exact',head:true}).eq('client_id',id).eq('owner_id',user.id);
