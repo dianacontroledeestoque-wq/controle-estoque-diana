@@ -281,7 +281,13 @@ function renderContactHistory(){
  const list=contacts.filter(x=>x.type===contactHistoryType);
  $('contactRows').innerHTML=list.map(x=>{
   const address=[x.street,x.number,x.complement,x.neighborhood,x.city,x.state].filter(Boolean).join(', ');
-  return `<div class="contact-row"><div class="contact-head"><b>${esc(x.name)}</b> · ${esc(x.phone||'—')}${x.type==='cliente'?`<br><span class="muted">${esc(x.email||'Sem e-mail')} · CEP ${esc(x.cep||'—')}</span>${address?`<br><span class="muted">${esc(address)}</span>`:''}`:''}</div><button type="button" style="margin-top:10px" onclick="editContact('${x.id}')">✏️ Editar</button> <button type="button" class="secondary" style="margin-top:10px;background:#fff0f0;color:#a11" onclick="deleteContact('${x.id}')">Excluir</button></div>`;
+  return `<div class="contact-row"><div class="contact-head">
+   <b>${esc(x.name)}</b>
+   <br><span class="muted">Telefone / contato: ${esc(x.phone||'—')}</span>
+   <br><span class="muted">E-mail: ${esc(x.email||'—')}</span>
+   <br><span class="muted">CEP: ${esc(x.cep||'—')}</span>
+   <br><span class="muted">Endereço: ${esc(address||'—')}</span>
+  </div><button type="button" style="margin-top:10px" onclick="editContact('${x.id}')">✏️ Editar</button> <button type="button" class="secondary" style="margin-top:10px;background:#fff0f0;color:#a11" onclick="deleteContact('${x.id}')">Excluir</button></div>`;
  }).join('')||`<p class="muted">Nenhum ${contactHistoryType==='cliente'?'cliente':'fornecedor'} cadastrado ainda.</p>`;
 }
 function renderInventory(){if(!$('invDate').value)$('invDate').value=localDateInput(new Date());$('invCostValue').textContent=money(products.reduce((a,p)=>a+Number(p.quantity||0)*Number(p.purchase_price||0),0));$('invSaleValue').textContent=money(products.reduce((a,p)=>a+Number(p.quantity||0)*Number(p.sale_price||0),0));$('inventoryRows').innerHTML=products.map(p=>`<tr><td>${esc(p.name)}<br><span class="muted">${esc(p.code||'Sem código')}</span></td><td>${Number(p.quantity||0)}</td><td><input aria-label="Contagem física de ${esc(p.name)}" id="inv_${p.id}" type="number" min="0" step="1" value="${Number(p.quantity||0)}" style="min-width:85px" oninput="updateInventoryPreview('${p.id}')"></td><td id="invDiff_${p.id}">0</td><td id="invValue_${p.id}">${money(Number(p.quantity||0)*Number(p.purchase_price||0))}</td></tr>`).join('')||'<tr><td colspan="5">Nenhum produto cadastrado.</td></tr>';updateInventoryPreview()}
