@@ -59,7 +59,7 @@ function loadSupabase(){return new Promise((resolve,reject)=>{if(window.supabase
 <div class="grid"><div><label>Número</label><input id="cNumber" autocomplete="address-line2"></div><div><label>Complemento</label><input id="cComplement"></div></div>
 <label>Bairro</label><input id="cNeighborhood">
 <div class="grid"><div><label>Cidade</label><input id="cCity" autocomplete="address-level2"></div><div><label>Estado (UF)</label><input id="cState" maxlength="2" autocomplete="address-level1"></div></div>
-<button id="saveClientBtn" onclick="addContact('cliente')">Salvar cliente</button><p id="clientMsg" class="muted"></p>
+<button id="saveClientBtn" onclick="addContact('cliente')">Salvar cliente</button><button type="button" class="secondary" onclick="cancelContactEdit()">Cancelar edição</button><p id="clientMsg" class="muted"></p>
 </div>
 <div id="supplierFormPanel" class="contact-form-panel card"><h3>Novo fornecedor</h3>
 <label>Nome</label><input id="fName" autocomplete="organization">
@@ -71,7 +71,7 @@ function loadSupabase(){return new Promise((resolve,reject)=>{if(window.supabase
 <div class="grid"><div><label>Número</label><input id="fNumber" autocomplete="address-line2"></div><div><label>Complemento</label><input id="fComplement"></div></div>
 <label>Bairro</label><input id="fNeighborhood">
 <div class="grid"><div><label>Cidade</label><input id="fCity" autocomplete="address-level2"></div><div><label>Estado (UF)</label><input id="fState" maxlength="2" autocomplete="address-level1"></div></div>
-<button id="saveSupplierBtn" onclick="addContact('fornecedor')">Salvar fornecedor</button><p id="supplierMsg" class="muted"></p>
+<button id="saveSupplierBtn" onclick="addContact('fornecedor')">Salvar fornecedor</button><button type="button" class="secondary" onclick="cancelContactEdit()">Cancelar edição</button><p id="supplierMsg" class="muted"></p>
 </div>
 <div class="card"><h3>Histórico de cadastros</h3><div class="contact-tabs"><button id="showClientsBtn" class="active" type="button" onclick="showContactHistory('cliente')">CLIENTES</button><button id="showSuppliersBtn" class="secondary" type="button" onclick="showContactHistory('fornecedor')">FORNECEDORES</button></div><div id="contactHistoryTitle" class="muted">Histórico de clientes cadastrados</div><div id="contactRows"></div></div></section>
 <section id="sales" class="view"><div class="card"><h2>Registrar venda</h2><label>Produto</label><select id="sProduct"></select><label>Cliente</label><select id="sClient"></select><div class="grid"><div><label>Quantidade</label><input id="sQty" type="number" min="1" value="1"></div><div><label>Preço unitário</label><input id="sPrice" type="number" min="0" step=".01"></div><div><label>Parcelas</label><input id="sParts" type="number" min="1" max="36" value="1"></div></div>
@@ -105,7 +105,7 @@ function loadSupabase(){return new Promise((resolve,reject)=>{if(window.supabase
 <script>
 const SUPABASE_URL='https://mpjepmtphjrwvibyrrqb.supabase.co';
 const SUPABASE_KEY='sb_publishable_YpIj5p-1JrguZ3mk4TB7lQ_4hDQRkRo';
-let db=null,user,products=[],contacts=[],sales=[],payments=[],productSaving=false,contactSaving=false,contactHistoryType='cliente';
+let db=null,user,products=[],contacts=[],sales=[],payments=[],productSaving=false,contactSaving=false,contactEditId=null,contactHistoryType='cliente';
 const $=x=>document.getElementById(x),money=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),installmentText=(total,parts)=>{let cents=Math.round(Number(total||0)*100),n=Math.max(1,Number(parts)||1),base=Math.round(cents/n),last=cents-base*(n-1);return `${n}x de ${money(base/100)}${last!==base?` (última ${money(last/100)})`:''}`},esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function updateSalePreview(){
  const qty=Math.max(0,Math.floor(Number($('sQty').value)||0));
@@ -317,39 +317,22 @@ async function compressProductPhoto(file){if(!file)return null;return new Promis
 async function addProduct(){if(productSaving)return;let name=$('pName').value.trim(),code=$('pCode').value.trim();if(!name)return alert('Informe o nome do produto');if(!db||!user)return alert('Entre no aplicativo antes de cadastrar');productSaving=true;let btn=$('saveProductBtn');btn.disabled=true;btn.textContent='Salvando...';$('pMsg').textContent='Aguarde, salvando produto...';try{if(code){let check=await db.from('products').select('id,name').eq('owner_id',user.id).eq('code',code).maybeSingle();if(check.error)throw check.error;if(check.data){$('pMsg').textContent='Este código já está cadastrado no produto: '+check.data.name;alert('Código duplicado! Já existe um produto com este código.');return;}}let image_data=null;try{image_data=await compressProductPhoto($('pPhoto').files?.[0])}catch(e){throw e}let {error}=await db.from('products').insert({owner_id:user.id,name,code:code||null,category:$('pCat').value.trim()||null,quantity:Math.max(0,Math.floor(+$('pQty').value||0)),purchase_price:Math.max(0,+$('pBuy').value||0),sale_price:Math.max(0,+$('pSell').value||0),image_data});if(error)throw error;$('pMsg').textContent='Produto salvo na nuvem!';$('pName').value='';$('pCode').value='';$('pCat').value='';$('pQty').value='0';$('pBuy').value='';$('pSell').value='';$('pPhoto').value='';$('pPhotoPreview').style.display='none';$('pPhotoPreview').removeAttribute('src');await refresh();}catch(e){$('pMsg').textContent='Não foi possível salvar: '+(e.message||e);}finally{productSaving=false;btn.disabled=false;btn.textContent='Salvar produto';}}
 let movementSaving=false;async function addMovement(){if(movementSaving)return;let q=Math.floor(+$('mQty').value),responsible=$('mResponsible').value.trim();if(!user||!db)return alert('Entre no aplicativo antes de movimentar o estoque');if(!q||!$('mProduct').value)return alert('Selecione um produto cadastrado e informe a quantidade');if(!responsible){$('mResponsible').focus();return alert('Informe quem está incluindo/registrando o produto.')}movementSaving=true;let btn=$('saveMovementBtn');btn.disabled=true;btn.textContent='Registrando...';$('mMsg').textContent='Salvando movimentação...';try{let noteParts=[];noteParts.push('Responsável: '+responsible);if($('mNote').value.trim())noteParts.push('Observação: '+$('mNote').value.trim());let {error}=await db.from('stock_movements').insert({owner_id:user.id,product_id:$('mProduct').value,type:$('mType').value,quantity:q,note:noteParts.join(' | ')});if(error)throw error;$('mMsg').textContent='Movimentação registrada; saldo atualizado. Responsável: '+responsible;$('mQty').value='';$('mResponsible').value='';$('mNote').value='';await refresh()}catch(e){$('mMsg').textContent='Não foi possível registrar: '+(e.message||e)}finally{movementSaving=false;btn.disabled=false;btn.textContent='Registrar movimentação'}}
 let contactEditing=false;
-async function editContact(id){
- if(contactEditing)return;
+function editContact(id){
  const c=contacts.find(x=>x.id===id);if(!c)return alert('Cadastro não encontrado. Atualize a página e tente novamente.');
- const kind=c.type==='cliente'?'cliente':'fornecedor';
- const name=prompt('Editar nome do '+kind+':',c.name||'');if(name===null)return;
- const cleanName=name.trim();if(!cleanName)return alert('O nome não pode ficar vazio.');
- const phone=prompt('Editar telefone/contato:',c.phone||'');if(phone===null)return;
- const cleanPhone=phone.trim();
- const changes={name:cleanName,phone:cleanPhone||null};
- if(c.type==='cliente'){
-  const email=prompt('Editar e-mail:',c.email||'');if(email===null)return;
-  const cep=prompt('Editar CEP:',c.cep||'');if(cep===null)return;
-  const street=prompt('Editar rua/avenida:',c.street||'');if(street===null)return;
-  const number=prompt('Editar número:',c.number||'');if(number===null)return;
-  const complement=prompt('Editar complemento:',c.complement||'');if(complement===null)return;
-  const neighborhood=prompt('Editar bairro:',c.neighborhood||'');if(neighborhood===null)return;
-  const city=prompt('Editar cidade:',c.city||'');if(city===null)return;
-  const state=prompt('Editar estado (UF):',c.state||'');if(state===null)return;
-  Object.assign(changes,{email:email.trim()||null,cep:cep.trim().replace(/\D/g,'')||null,street:street.trim()||null,number:number.trim()||null,complement:complement.trim()||null,neighborhood:neighborhood.trim()||null,city:city.trim()||null,state:state.trim().toUpperCase()||null});
- }
- const normName=v=>(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
- const normPhone=v=>(v||'').replace(/\D/g,'');
- const duplicate=contacts.find(x=>x.id!==id&&x.type===c.type&&(normName(x.name)===normName(cleanName)||(cleanPhone&&normPhone(x.phone)&&normPhone(x.phone)===normPhone(cleanPhone))));
- if(duplicate)return alert('Já existe outro '+kind+' com este '+(normName(duplicate.name)===normName(cleanName)?'nome':'telefone')+'.');
- if(!confirm('Salvar as alterações deste '+kind+'?'))return;
- contactEditing=true;const buttons=[...document.querySelectorAll('#contactRows button')];buttons.forEach(b=>b.disabled=true);
- try{
-  const {error}=await db.from('contacts').update(changes).eq('id',id).eq('owner_id',user.id);
-  if(error)throw error;
-  alert((c.type==='cliente'?'Cliente':'Fornecedor')+' atualizado com sucesso!');
-  await refresh();
- }catch(e){alert('Não foi possível editar o cadastro: '+(e.message||e));}
- finally{contactEditing=false;buttons.forEach(b=>b.disabled=false);}
+ const client=c.type==='cliente',prefix=client?'c':'f';
+ contactEditId=c.id;
+ switchContactForm(c.type);
+ const fields={Name:c.name||'',Phone:c.phone||'',Email:c.email||'',Cep:c.cep||'',Street:c.street||'',Number:c.number||'',Complement:c.complement||'',Neighborhood:c.neighborhood||'',City:c.city||'',State:c.state||''};
+ Object.entries(fields).forEach(([field,value])=>{const el=$(prefix+field);if(el)el.value=value;});
+ $(client?'clientMsg':'supplierMsg').textContent='Editando cadastro. Altere os dados e clique em Salvar alterações.';
+ $(client?'saveClientBtn':'saveSupplierBtn').textContent='Salvar alterações';
+ $('contactHistoryTitle').scrollIntoView({behavior:'smooth',block:'start'});
+ $(client?'clientFormPanel':'supplierFormPanel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function cancelContactEdit(){
+ const client=contacts.find(x=>x.id===contactEditId)?.type==='cliente';
+ if(contactEditId){const p=client?'c':'f';['Name','Phone','Email','Cep','Street','Number','Complement','Neighborhood','City','State'].forEach(k=>{const el=$(p+k);if(el)el.value='';});$(client?'saveClientBtn':'saveSupplierBtn').textContent=client?'Salvar cliente':'Salvar fornecedor';$(client?'clientMsg':'supplierMsg').textContent='Edição cancelada.';}
+ contactEditId=null;
 }
 let contactDeleting=false;
 async function deleteContact(id){
@@ -400,7 +383,7 @@ async function lookupClientCep(){
   $('cepMsg').textContent='Endereço preenchido pelo CEP. Complete o número e complemento.';
  }catch(e){$('cepMsg').textContent='Não foi possível buscar o CEP agora. Preencha o endereço manualmente.';}
 }
-async function addContact(type){if(contactSaving)return;let client=type==='cliente',name=$(client?'cName':'fName').value.trim(),phone=$(client?'cPhone':'fPhone').value.trim(),btn=$(client?'saveClientBtn':'saveSupplierBtn'),msg=$(client?'clientMsg':'supplierMsg');if(!user||!db)return alert('Entre no aplicativo antes de cadastrar');if(!name)return alert('Informe o nome');contactSaving=true;btn.disabled=true;btn.textContent='Verificando...';msg.textContent='Verificando se já existe cadastro...';try{let {data,error:lookupError}=await db.from('contacts').select('id,name,phone').eq('owner_id',user.id).eq('type',type);if(lookupError)throw lookupError;const normName=v=>(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' '),normPhone=v=>(v||'').replace(/\D/g,'');let duplicate=(data||[]).find(x=>normName(x.name)===normName(name)||(phone&&normPhone(x.phone)&&normPhone(x.phone)===normPhone(phone)));if(duplicate){let reason=normName(duplicate.name)===normName(name)?'nome':'telefone';msg.textContent='Cadastro não realizado: já existe '+(client?'um cliente':'um fornecedor')+' com este '+reason+'.';alert(msg.textContent+' ('+duplicate.name+' · '+(duplicate.phone||'sem telefone')+').');return;}btn.textContent='Salvando...';let record={owner_id:user.id,type,name,phone:phone||null};if(client){record.email=$('cEmail').value.trim()||null;record.cep=$('cCep').value.replace(/\D/g,'')||null;record.street=$('cStreet').value.trim()||null;record.number=$('cNumber').value.trim()||null;record.complement=$('cComplement').value.trim()||null;record.neighborhood=$('cNeighborhood').value.trim()||null;record.city=$('cCity').value.trim()||null;record.state=$('cState').value.trim().toUpperCase()||null;}else{record.email=$('fEmail').value.trim()||null;record.cep=$('fCep').value.replace(/\D/g,'')||null;record.street=$('fStreet').value.trim()||null;record.number=$('fNumber').value.trim()||null;record.complement=$('fComplement').value.trim()||null;record.neighborhood=$('fNeighborhood').value.trim()||null;record.city=$('fCity').value.trim()||null;record.state=$('fState').value.trim().toUpperCase()||null;}let {error}=await db.from('contacts').insert(record);if(error)throw error;$(client?'cName':'fName').value='';$(client?'cPhone':'fPhone').value='';if(client){['cEmail','cCep','cStreet','cNumber','cComplement','cNeighborhood','cCity','cState'].forEach(id=>$(id).value='');$('cepMsg').textContent='Digite o CEP para preencher o endereço automaticamente.';}else{['fEmail','fCep','fStreet','fNumber','fComplement','fNeighborhood','fCity','fState'].forEach(id=>$(id).value='');$('fCepMsg').textContent='Digite o CEP para preencher o endereço automaticamente.';}msg.textContent=(client?'Cliente':'Fornecedor')+' cadastrado com sucesso!';await refresh();}catch(e){msg.textContent='Não foi possível cadastrar: '+(e.message||e);alert(msg.textContent)}finally{contactSaving=false;btn.disabled=false;btn.textContent=client?'Salvar cliente':'Salvar fornecedor'}}
+async function addContact(type){if(contactSaving)return;let client=type==='cliente',name=$(client?'cName':'fName').value.trim(),phone=$(client?'cPhone':'fPhone').value.trim(),btn=$(client?'saveClientBtn':'saveSupplierBtn'),msg=$(client?'clientMsg':'supplierMsg');if(!user||!db)return alert('Entre no aplicativo antes de cadastrar');if(!name)return alert('Informe o nome');contactSaving=true;btn.disabled=true;btn.textContent='Verificando...';msg.textContent='Verificando se já existe cadastro...';try{let {data,error:lookupError}=await db.from('contacts').select('id,name,phone').eq('owner_id',user.id).eq('type',type);if(lookupError)throw lookupError;const normName=v=>(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' '),normPhone=v=>(v||'').replace(/\D/g,'');let duplicate=(data||[]).find(x=>x.id!==contactEditId&&(normName(x.name)===normName(name)||(phone&&normPhone(x.phone)&&normPhone(x.phone)===normPhone(phone))));if(duplicate){let reason=normName(duplicate.name)===normName(name)?'nome':'telefone';msg.textContent='Cadastro não realizado: já existe '+(client?'um cliente':'um fornecedor')+' com este '+reason+'.';alert(msg.textContent+' ('+duplicate.name+' · '+(duplicate.phone||'sem telefone')+').');return;}btn.textContent='Salvando...';let record={owner_id:user.id,type,name,phone:phone||null};if(client){record.email=$('cEmail').value.trim()||null;record.cep=$('cCep').value.replace(/\D/g,'')||null;record.street=$('cStreet').value.trim()||null;record.number=$('cNumber').value.trim()||null;record.complement=$('cComplement').value.trim()||null;record.neighborhood=$('cNeighborhood').value.trim()||null;record.city=$('cCity').value.trim()||null;record.state=$('cState').value.trim().toUpperCase()||null;}else{record.email=$('fEmail').value.trim()||null;record.cep=$('fCep').value.replace(/\D/g,'')||null;record.street=$('fStreet').value.trim()||null;record.number=$('fNumber').value.trim()||null;record.complement=$('fComplement').value.trim()||null;record.neighborhood=$('fNeighborhood').value.trim()||null;record.city=$('fCity').value.trim()||null;record.state=$('fState').value.trim().toUpperCase()||null;}let {error}=contactEditId?await db.from('contacts').update(record).eq('id',contactEditId).eq('owner_id',user.id):await db.from('contacts').insert(record);if(error)throw error;$(client?'cName':'fName').value='';$(client?'cPhone':'fPhone').value='';if(client){['cEmail','cCep','cStreet','cNumber','cComplement','cNeighborhood','cCity','cState'].forEach(id=>$(id).value='');$('cepMsg').textContent='Digite o CEP para preencher o endereço automaticamente.';}else{['fEmail','fCep','fStreet','fNumber','fComplement','fNeighborhood','fCity','fState'].forEach(id=>$(id).value='');$('fCepMsg').textContent='Digite o CEP para preencher o endereço automaticamente.';}msg.textContent=(client?'Cliente':'Fornecedor')+(contactEditId?' atualizado com sucesso!':' cadastrado com sucesso!');contactEditId=null;btn.textContent=client?'Salvar cliente':'Salvar fornecedor';await refresh();}catch(e){msg.textContent='Não foi possível cadastrar: '+(e.message||e);alert(msg.textContent)}finally{contactSaving=false;btn.disabled=false;btn.textContent=client?'Salvar cliente':'Salvar fornecedor'}}
 function renderSavedDueDates(sale){
  if(!sale.first_due_date)return '<div class="muted">Vencimentos não informados</div>';
  const parts=Math.max(1,Number(sale.installments)||1),cents=Math.round(Number(sale.total||0)*100),base=Math.floor(cents/parts),extra=cents-base*parts;
