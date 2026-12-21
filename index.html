@@ -268,13 +268,22 @@ function openPaymentReceipt(paymentId){
  receiptWindow.document.close();
  receiptWindow.focus();
 }
+function openSearchedContact(id,type){
+ const tab=type==='cliente'?'clients':'suppliers',button=document.querySelector('.nav button[data-tab="'+tab+'"]');
+ if(button)button.click();
+ renderContactHistory();
+ const panel=$(type==='cliente'?'clientFormPanel':'supplierFormPanel');
+ if(panel)panel.classList.add('active');
+ const row=document.getElementById('contact-'+id);
+ if(row){row.scrollIntoView({behavior:'smooth',block:'center'});row.style.outline='3px solid #b51d5c';row.style.borderRadius='10px';setTimeout(()=>{row.style.outline='';},2600);}
+}
 function showContactHistory(type){const tab=type==='cliente'?'clients':'suppliers';const button=document.querySelector('.nav button[data-tab="'+tab+'"]');if(button)button.click();renderContactHistory();}
 function renderContactHistory(){
  const renderList=(type,target)=>{
   const list=contacts.filter(x=>x.type===type);
   $(target).innerHTML=list.map(x=>{
    const address=[x.street,x.number,x.complement,x.neighborhood,x.city,x.state].filter(Boolean).join(', ');
-   return `<div class="contact-row"><div class="contact-head">
+   return `<div class="contact-row" id="contact-${x.id}"><div class="contact-head">
     <b>${esc(x.name)}</b>
     <br><span class="muted">Telefone / contato: ${esc(x.phone||'—')}</span>
     <br><span class="muted">E-mail: ${esc(x.email||'—')}</span>
@@ -518,8 +527,8 @@ function runGlobalSearch(value){
  if(!term){box.innerHTML='';return;}
  const hits=[];
  products.filter(x=>(x.name+' '+(x.code||'')+' '+(x.category||'')).toLocaleLowerCase('pt-BR').includes(term)).slice(0,8).forEach(x=>hits.push({title:x.name,detail:'Produto · código '+(x.code||'—')+' · saldo '+x.quantity,tab:'products'}));
- contacts.filter(x=>(x.name+' '+(x.phone||'')+' '+(x.email||'')).toLocaleLowerCase('pt-BR').includes(term)).slice(0,12).forEach(x=>hits.push({title:x.name,detail:(x.type==='cliente'?'Cliente':'Fornecedor')+' · '+(x.phone||'Sem telefone'),tab:x.type==='cliente'?'clients':'suppliers'}));
- box.innerHTML=hits.length?hits.slice(0,15).map(x=>'<div class="search-result"><span><b>'+esc(x.title)+'</b><br><span class="muted">'+esc(x.detail)+'</span></span><button type="button" onclick="openAppTab(\''+x.tab+'\')">Abrir</button></div>').join(''):'<p class="muted">Nenhum resultado encontrado.</p>';
+ contacts.filter(x=>(x.name+' '+(x.phone||'')+' '+(x.email||'')).toLocaleLowerCase('pt-BR').includes(term)).slice(0,12).forEach(x=>hits.push({title:x.name,detail:(x.type==='cliente'?'Cliente':'Fornecedor')+' · '+(x.phone||'Sem telefone'),tab:x.type==='cliente'?'clients':'suppliers',contactId:x.id,contactType:x.type}));
+ box.innerHTML=hits.length?hits.slice(0,15).map(x=>'<div class="search-result"><span><b>'+esc(x.title)+'</b><br><span class="muted">'+esc(x.detail)+'</span></span><button type="button" onclick="'+(x.contactId?'openSearchedContact(\''+x.contactId+'\',\''+x.contactType+'\')':'openAppTab(\''+x.tab+'\')')+'">'+(x.contactId?'Visualizar':'Abrir')+'</button></div>').join(''):'<p class="muted">Nenhum resultado encontrado.</p>';
 }
 async function exportBackup(){
  const msg=$('backupMsg');msg.textContent='Preparando backup seguro dos seus dados...';
