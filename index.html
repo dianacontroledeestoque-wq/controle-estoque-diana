@@ -34,7 +34,7 @@ function loadSupabase(){return new Promise((resolve,reject)=>{if(window.supabase
 <section id="app" style="display:none"><div class="card"><span id="who"></span><button class="secondary" style="float:right" onclick="logout()">Sair</button><p class="muted">Conectado à nuvem. Os dados são protegidos pelas políticas RLS do Supabase.</p></div>
 <div class="card quick-search"><label for="globalSearch">🔎 Pesquisa rápida</label><input id="globalSearch" type="search" placeholder="Buscar produto, cliente ou fornecedor..." oninput="runGlobalSearch(this.value)"><div id="globalSearchResults" class="search-results" aria-live="polite"></div></div><nav class="nav"><button class="active" data-tab="home">Resumo</button><button data-tab="products">Produto</button><button data-tab="sales">Vendas</button><button data-tab="clients">Clientes</button><button data-tab="finance">Financeiro</button><button data-tab="moves">Entradas e Saídas</button><button data-tab="suppliers">Fornecedor</button><button data-tab="reports">Relatórios</button><button data-tab="inventory">Inventário</button></nav>
 <section id="home" class="view active card"><h2>Olá, Diana! 💗</h2><p id="summary"></p><div id="lowStockAlerts" class="alert-panel" aria-live="polite"></div><div class="scroll"><table><thead><tr><th>Produto</th><th>Saldo</th><th>Compra</th><th>Venda</th></tr></thead><tbody id="homeRows"></tbody></table></div></section>
-<section id="products" class="view"><div class="card"><h2>Cadastrar produto</h2><div class="grid"><div><label>Nome</label><input id="pName"></div><div><label>Código</label><input id="pCode"></div><div><label>Categoria</label><input id="pCat"></div><div><label>Quantidade inicial</label><input id="pQty" type="number" min="0" value="0"></div><div><label>Preço de compra</label><input id="pBuy" type="number" min="0" step=".01"></div><div><label>Preço de venda</label><input id="pSell" type="number" min="0" step=".01"></div><div><label>Foto do produto</label><input id="pPhoto" type="file" accept="image/*" onchange="previewProductPhoto(event)"><img id="pPhotoPreview" class="product-photo" alt="Prévia da foto" style="display:none"><p class="muted">Selecione uma foto do celular ou computador.</p></div></div><button id="saveProductBtn" onclick="addProduct()">Salvar produto</button><p id="pMsg" class="muted"></p></div><div class="card"><h3>Produtos cadastrados</h3><div class="scroll"><table><thead><tr><th>Foto</th><th>Produto</th><th>Código</th><th>Categoria</th><th>Saldo</th><th>Compra</th><th>Venda</th><th>Ações</th></tr></thead><tbody id="productRows"></tbody></table></div></div></section>
+<section id="products" class="view"><div class="card"><h2 id="productFormTitle">Cadastrar produto</h2><div class="grid"><div><label>Nome</label><input id="pName"></div><div><label>Código</label><input id="pCode"></div><div><label>Categoria</label><input id="pCat"></div><div><label id="pQtyLabel">Quantidade inicial</label><input id="pQty" type="number" min="0" value="0"></div><div><label>Preço de compra</label><input id="pBuy" type="number" min="0" step=".01"></div><div><label>Preço de venda</label><input id="pSell" type="number" min="0" step=".01"></div><div><label>Foto do produto</label><input id="pPhoto" type="file" accept="image/*" onchange="previewProductPhoto(event)"><img id="pPhotoPreview" class="product-photo" alt="Prévia da foto" style="display:none"><p class="muted">Selecione uma foto do celular ou computador.</p></div></div><button id="saveProductBtn" onclick="addProduct()">Salvar produto</button> <button id="cancelProductEditBtn" type="button" class="secondary" onclick="cancelProductEdit()" style="display:none">Cancelar edição</button><p id="pMsg" class="muted"></p></div><div class="card"><h3>Produtos cadastrados</h3><div class="scroll"><table><thead><tr><th>Foto</th><th>Produto</th><th>Código</th><th>Categoria</th><th>Saldo</th><th>Compra</th><th>Venda</th><th>Ações</th></tr></thead><tbody id="productRows"></tbody></table></div></div></section>
 <section id="inventory" class="view">
 <div class="card"><h2>📦 Inventário físico</h2><p class="muted">Conte os produtos fisicamente e compare com o saldo registrado. Os campos começam com a quantidade atual do sistema.</p><label>Data da contagem</label><input id="invDate" type="date"><div class="grid"><div><div class="muted">Valor de custo do estoque atual</div><h3 id="invCostValue">R$ 0,00</h3></div><div><div class="muted">Valor de venda do estoque atual</div><h3 id="invSaleValue">R$ 0,00</h3></div></div></div>
 <div class="card"><h3>Conferência por produto</h3><div class="scroll"><table><thead><tr><th>Produto / código</th><th>Saldo sistema</th><th>Contagem física</th><th>Diferença</th><th>Valor custo contado</th></tr></thead><tbody id="inventoryRows"></tbody></table></div><p class="muted">Diferença positiva = sobra. Diferença negativa = falta. Só serão ajustados os produtos cuja contagem for diferente do saldo.</p><button onclick="applyInventory()">Aplicar ajustes do inventário</button><p id="invMsg" class="muted"></p></div>
@@ -103,7 +103,7 @@ function loadSupabase(){return new Promise((resolve,reject)=>{if(window.supabase
 <script>
 const SUPABASE_URL='https://mpjepmtphjrwvibyrrqb.supabase.co';
 const SUPABASE_KEY='sb_publishable_YpIj5p-1JrguZ3mk4TB7lQ_4hDQRkRo';
-let db=null,user,products=[],contacts=[],sales=[],payments=[],productSaving=false,contactSaving=false,contactEditId=null,contactHistoryType='cliente';
+let db=null,user,products=[],contacts=[],sales=[],payments=[],productSaving=false,productEditId=null,contactSaving=false,contactEditId=null,contactHistoryType='cliente';
 const $=x=>document.getElementById(x),money=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),installmentText=(total,parts)=>{let cents=Math.round(Number(total||0)*100),n=Math.max(1,Number(parts)||1),base=Math.round(cents/n),last=cents-base*(n-1);return `${n}x de ${money(base/100)}${last!==base?` (última ${money(last/100)})`:''}`},esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function updateSalePreview(){
  const qty=Math.max(0,Math.floor(Number($('sQty').value)||0));
@@ -147,7 +147,7 @@ async function refresh(){let [p,c,s,m,pa]=await Promise.all([db.from('products')
 let paid={};payments.forEach(x=>paid[x.sale_id]=(paid[x.sale_id]||0)+Number(x.amount));$('summary').textContent=products.length+' produtos · '+products.reduce((a,x)=>a+x.quantity,0)+' unidades · '+money(sales.reduce((a,x)=>a+Number(x.total)-(paid[x.id]||0),0))+' a receber';
 $('homeRows').innerHTML=products.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.quantity}</td><td>${money(x.purchase_price)}</td><td>${money(x.sale_price)}</td></tr>`).join('');
 renderLowStockAlerts();
-$('productRows').innerHTML=products.map(x=>`<tr id="product-${x.id}"><td>${x.image_data?`<img class="photo-cell" src="${x.image_data}" alt="Foto de ${esc(x.name)}">`:'—'}</td><td>${esc(x.name)}</td><td>${esc(x.code||'—')}</td><td>${esc(x.category||'—')}</td><td>${x.quantity}</td><td>${money(x.purchase_price)}</td><td>${money(x.sale_price)}</td><td><button class="secondary" style="margin:0;background:#fff0f0;color:#a11" onclick="deleteProduct('${x.id}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="8">Nenhum produto cadastrado.</td></tr>';
+$('productRows').innerHTML=products.map(x=>`<tr id="product-${x.id}"><td>${x.image_data?`<img class="photo-cell" src="${x.image_data}" alt="Foto de ${esc(x.name)}">`:'—'}</td><td>${esc(x.name)}</td><td>${esc(x.code||'—')}</td><td>${esc(x.category||'—')}</td><td>${x.quantity}</td><td>${money(x.purchase_price)}</td><td>${money(x.sale_price)}</td><td><button type="button" class="secondary" style="margin:2px" onclick="editProduct('${x.id}')">✏️ Editar</button><button class="secondary" style="margin:2px;background:#fff0f0;color:#a11" onclick="deleteProduct('${x.id}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="8">Nenhum produto cadastrado.</td></tr>';
 let opts=products.map(x=>`<option value="${x.id}">${esc(x.name)} · saldo ${x.quantity}</option>`).join('');$('mProduct').innerHTML=opts;$('sProduct').innerHTML=opts;$('sClient').innerHTML='<option value="">Sem cliente vinculado</option>'+contacts.filter(x=>x.type==='cliente').map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');if(!$('sPrice').value&&products.length)$('sPrice').value=Number(products[0].sale_price||0).toFixed(2);updateSalePreview();
 renderContactHistory();
 $('moveRows').innerHTML=m.data.map(x=>`<tr><td>${new Date(x.created_at).toLocaleString('pt-BR')}</td><td>${x.type}</td><td>${esc(products.find(p=>p.id===x.product_id)?.name||'')}</td><td>${x.quantity}</td><td>${esc(x.note||'')}</td></tr>`).join('');
@@ -325,7 +325,76 @@ async function deleteProduct(id){
 }
 function previewProductPhoto(event){const file=event.target.files?.[0],img=$('pPhotoPreview');if(!file){img.style.display='none';return}if(!file.type.startsWith('image/')){alert('Selecione um arquivo de imagem.');event.target.value='';return}const reader=new FileReader();reader.onload=()=>{img.src=reader.result;img.style.display='block'};reader.readAsDataURL(file)}
 async function compressProductPhoto(file){if(!file)return null;return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error('Não foi possível ler a foto.'));reader.onload=()=>{const im=new Image();im.onerror=()=>reject(new Error('Imagem inválida.'));im.onload=()=>{const max=900,scale=Math.min(1,max/Math.max(im.width,im.height)),canvas=document.createElement('canvas');canvas.width=Math.round(im.width*scale);canvas.height=Math.round(im.height*scale);canvas.getContext('2d').drawImage(im,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',0.78))};im.src=reader.result};reader.readAsDataURL(file)})}
-async function addProduct(){if(productSaving)return;let name=$('pName').value.trim(),code=$('pCode').value.trim();if(!name)return alert('Informe o nome do produto');if(!db||!user)return alert('Entre no aplicativo antes de cadastrar');productSaving=true;let btn=$('saveProductBtn');btn.disabled=true;btn.textContent='Salvando...';$('pMsg').textContent='Aguarde, salvando produto...';try{if(code){let check=await db.from('products').select('id,name').eq('owner_id',user.id).eq('code',code).maybeSingle();if(check.error)throw check.error;if(check.data){$('pMsg').textContent='Este código já está cadastrado no produto: '+check.data.name;alert('Código duplicado! Já existe um produto com este código.');return;}}let image_data=null;try{image_data=await compressProductPhoto($('pPhoto').files?.[0])}catch(e){throw e}let {error}=await db.from('products').insert({owner_id:user.id,name,code:code||null,category:$('pCat').value.trim()||null,quantity:Math.max(0,Math.floor(+$('pQty').value||0)),purchase_price:Math.max(0,+$('pBuy').value||0),sale_price:Math.max(0,+$('pSell').value||0),image_data});if(error)throw error;$('pMsg').textContent='Produto salvo na nuvem!';$('pName').value='';$('pCode').value='';$('pCat').value='';$('pQty').value='0';$('pBuy').value='';$('pSell').value='';$('pPhoto').value='';$('pPhotoPreview').style.display='none';$('pPhotoPreview').removeAttribute('src');await refresh();}catch(e){$('pMsg').textContent='Não foi possível salvar: '+(e.message||e);}finally{productSaving=false;btn.disabled=false;btn.textContent='Salvar produto';}}
+function editProduct(id){
+ const p=products.find(x=>String(x.id)===String(id));
+ if(!p)return alert('Produto não encontrado. Atualize a página e tente novamente.');
+ productEditId=String(p.id);
+ $('pName').value=p.name||'';$('pCode').value=p.code||'';$('pCat').value=p.category||'';
+ $('pQty').value=Number(p.quantity||0);$('pBuy').value=Number(p.purchase_price||0).toFixed(2);$('pSell').value=Number(p.sale_price||0).toFixed(2);
+ $('pPhoto').value='';
+ if(p.image_data){$('pPhotoPreview').src=p.image_data;$('pPhotoPreview').style.display='block';}
+ else{$('pPhotoPreview').removeAttribute('src');$('pPhotoPreview').style.display='none';}
+ $('productFormTitle').textContent='Editar produto cadastrado';
+ $('pQtyLabel').textContent='Quantidade em estoque';
+ $('saveProductBtn').textContent='Salvar alterações';
+ $('cancelProductEditBtn').style.display='inline-block';
+ $('pMsg').textContent='Altere os dados e salve. Se mudar a quantidade, o ajuste será registrado no histórico de estoque.';
+ $('products').scrollIntoView({behavior:'smooth',block:'start'});
+ $('pName').focus();
+}
+function cancelProductEdit(){
+ productEditId=null;
+ $('pName').value='';$('pCode').value='';$('pCat').value='';$('pQty').value='0';$('pBuy').value='';$('pSell').value='';$('pPhoto').value='';
+ $('pPhotoPreview').removeAttribute('src');$('pPhotoPreview').style.display='none';
+ $('productFormTitle').textContent='Cadastrar produto';$('pQtyLabel').textContent='Quantidade inicial';
+ $('saveProductBtn').textContent='Salvar produto';$('cancelProductEditBtn').style.display='none';
+ $('pMsg').textContent='Edição cancelada.';
+}
+async function addProduct(){
+ if(productSaving)return;
+ const editing=!!productEditId,id=productEditId;
+ const name=$('pName').value.trim(),code=$('pCode').value.trim();
+ const qtyRaw=$('pQty').value,quantity=qtyRaw===''?NaN:Math.floor(Number(qtyRaw));
+ if(!name)return alert('Informe o nome do produto');
+ if(!Number.isInteger(quantity)||quantity<0)return alert('Informe uma quantidade válida, igual ou maior que zero.');
+ if(!db||!user)return alert('Entre no aplicativo antes de cadastrar');
+ productSaving=true;const btn=$('saveProductBtn');btn.disabled=true;btn.textContent='Salvando...';$('pMsg').textContent='Verificando os dados do produto...';
+ try{
+  if(code){
+   let query=db.from('products').select('id,name').eq('owner_id',user.id).eq('code',code);
+   if(editing)query=query.neq('id',id);
+   const check=await query.maybeSingle();if(check.error)throw check.error;
+   if(check.data)throw new Error('Este código já está cadastrado no produto: '+check.data.name);
+  }
+  let image_data=null;
+  if($('pPhoto').files?.[0])image_data=await compressProductPhoto($('pPhoto').files[0]);
+  const record={name,code:code||null,category:$('pCat').value.trim()||null,purchase_price:Math.max(0,Number($('pBuy').value)||0),sale_price:Math.max(0,Number($('pSell').value)||0)};
+  if(editing){
+   const current=products.find(x=>String(x.id)===String(id));if(!current)throw new Error('Produto não encontrado. Atualize a página e tente novamente.');
+   if(image_data)record.image_data=image_data;
+   const {data:updated,error}=await db.from('products').update(record).eq('id',id).eq('owner_id',user.id).select('id');
+   if(error)throw error;if(!updated?.length)throw new Error('O Supabase não confirmou a alteração do produto.');
+   const diff=quantity-Number(current.quantity||0);
+   if(diff!==0){
+    const {error:movementError}=await db.from('stock_movements').insert({owner_id:user.id,product_id:id,type:diff>0?'entrada':'saida',quantity:Math.abs(diff),note:'Ajuste de quantidade feito durante a edição do produto'});
+    if(movementError)throw new Error('Os dados do produto foram atualizados, mas a quantidade não pôde ser ajustada: '+movementError.message);
+   }
+   $('pMsg').textContent='Produto atualizado com sucesso! O histórico foi preservado.';
+  }else{
+   record.owner_id=user.id;record.quantity=quantity;record.image_data=image_data;
+   const {error}=await db.from('products').insert(record);if(error)throw error;
+   $('pMsg').textContent='Produto salvo na nuvem!';
+  }
+  productEditId=null;
+  $('pName').value='';$('pCode').value='';$('pCat').value='';$('pQty').value='0';$('pBuy').value='';$('pSell').value='';$('pPhoto').value='';
+  $('pPhotoPreview').style.display='none';$('pPhotoPreview').removeAttribute('src');
+  $('productFormTitle').textContent='Cadastrar produto';$('pQtyLabel').textContent='Quantidade inicial';
+  $('saveProductBtn').textContent='Salvar produto';$('cancelProductEditBtn').style.display='none';
+  await refresh();
+ }catch(e){$('pMsg').textContent='Não foi possível salvar: '+(e.message||e);alert($('pMsg').textContent);}
+ finally{productSaving=false;btn.disabled=false;btn.textContent=productEditId?'Salvar alterações':'Salvar produto';}
+}
+window.editProduct=editProduct;window.cancelProductEdit=cancelProductEdit;
 let movementSaving=false;async function addMovement(){if(movementSaving)return;let q=Math.floor(+$('mQty').value),responsible=$('mResponsible').value.trim();if(!user||!db)return alert('Entre no aplicativo antes de movimentar o estoque');if(!q||!$('mProduct').value)return alert('Selecione um produto cadastrado e informe a quantidade');if(!responsible){$('mResponsible').focus();return alert('Informe quem está incluindo/registrando o produto.')}movementSaving=true;let btn=$('saveMovementBtn');btn.disabled=true;btn.textContent='Registrando...';$('mMsg').textContent='Salvando movimentação...';try{let noteParts=[];noteParts.push('Responsável: '+responsible);if($('mNote').value.trim())noteParts.push('Observação: '+$('mNote').value.trim());let {error}=await db.from('stock_movements').insert({owner_id:user.id,product_id:$('mProduct').value,type:$('mType').value,quantity:q,note:noteParts.join(' | ')});if(error)throw error;$('mMsg').textContent='Movimentação registrada; saldo atualizado. Responsável: '+responsible;$('mQty').value='';$('mResponsible').value='';$('mNote').value='';await refresh()}catch(e){$('mMsg').textContent='Não foi possível registrar: '+(e.message||e)}finally{movementSaving=false;btn.disabled=false;btn.textContent='Registrar movimentação'}}
 let contactEditing=false;
 function editContact(id){
