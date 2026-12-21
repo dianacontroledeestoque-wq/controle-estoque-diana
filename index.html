@@ -318,6 +318,9 @@ function editContact(id){
  const client=c.type==='cliente',prefix=client?'c':'f';
  contactEditId=c.id;
  const navTab=document.querySelector('.nav button[data-tab=\"'+(client?'clients':'suppliers')+'\"]');if(navTab)navTab.click();
+ // Exibe o formulário correto; o painel de fornecedores inicia oculto.
+ $('clientFormPanel').classList.toggle('active',client);
+ $('supplierFormPanel').classList.toggle('active',!client);
  const fields={Name:c.name||'',Phone:c.phone||'',Email:c.email||'',Cep:c.cep||'',Street:c.street||'',Number:c.number||'',Complement:c.complement||'',Neighborhood:c.neighborhood||'',City:c.city||'',State:c.state||''};
  Object.entries(fields).forEach(([field,value])=>{const el=$(prefix+field);if(el)el.value=value;});
  $(client?'clientMsg':'supplierMsg').textContent='Editando cadastro. Altere os dados e clique em Salvar alterações.';
