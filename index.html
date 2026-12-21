@@ -147,7 +147,7 @@ async function refresh(){let [p,c,s,m,pa]=await Promise.all([db.from('products')
 let paid={};payments.forEach(x=>paid[x.sale_id]=(paid[x.sale_id]||0)+Number(x.amount));$('summary').textContent=products.length+' produtos · '+products.reduce((a,x)=>a+x.quantity,0)+' unidades · '+money(sales.reduce((a,x)=>a+Number(x.total)-(paid[x.id]||0),0))+' a receber';
 $('homeRows').innerHTML=products.map(x=>`<tr><td>${esc(x.name)}</td><td>${x.quantity}</td><td>${money(x.purchase_price)}</td><td>${money(x.sale_price)}</td></tr>`).join('');
 renderLowStockAlerts();
-$('productRows').innerHTML=products.map(x=>`<tr><td>${x.image_data?`<img class="photo-cell" src="${x.image_data}" alt="Foto de ${esc(x.name)}">`:'—'}</td><td>${esc(x.name)}</td><td>${esc(x.code||'—')}</td><td>${esc(x.category||'—')}</td><td>${x.quantity}</td><td>${money(x.purchase_price)}</td><td>${money(x.sale_price)}</td><td><button class="secondary" style="margin:0;background:#fff0f0;color:#a11" onclick="deleteProduct('${x.id}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="8">Nenhum produto cadastrado.</td></tr>';
+$('productRows').innerHTML=products.map(x=>`<tr id="product-${x.id}"><td>${x.image_data?`<img class="photo-cell" src="${x.image_data}" alt="Foto de ${esc(x.name)}">`:'—'}</td><td>${esc(x.name)}</td><td>${esc(x.code||'—')}</td><td>${esc(x.category||'—')}</td><td>${x.quantity}</td><td>${money(x.purchase_price)}</td><td>${money(x.sale_price)}</td><td><button class="secondary" style="margin:0;background:#fff0f0;color:#a11" onclick="deleteProduct('${x.id}')">Excluir</button></td></tr>`).join('')||'<tr><td colspan="8">Nenhum produto cadastrado.</td></tr>';
 let opts=products.map(x=>`<option value="${x.id}">${esc(x.name)} · saldo ${x.quantity}</option>`).join('');$('mProduct').innerHTML=opts;$('sProduct').innerHTML=opts;$('sClient').innerHTML='<option value="">Sem cliente vinculado</option>'+contacts.filter(x=>x.type==='cliente').map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');if(!$('sPrice').value&&products.length)$('sPrice').value=Number(products[0].sale_price||0).toFixed(2);updateSalePreview();
 renderContactHistory();
 $('moveRows').innerHTML=m.data.map(x=>`<tr><td>${new Date(x.created_at).toLocaleString('pt-BR')}</td><td>${x.type}</td><td>${esc(products.find(p=>p.id===x.product_id)?.name||'')}</td><td>${x.quantity}</td><td>${esc(x.note||'')}</td></tr>`).join('');
@@ -267,6 +267,12 @@ function openPaymentReceipt(paymentId){
  <div class="actions"><button onclick="window.print()">Imprimir / Salvar em PDF</button></div></body></html>`);
  receiptWindow.document.close();
  receiptWindow.focus();
+}
+function openSearchedProduct(id){
+ const button=document.querySelector('.nav button[data-tab="products"]');
+ if(button)button.click();
+ const row=document.getElementById('product-'+id);
+ if(row){row.scrollIntoView({behavior:'smooth',block:'center'});row.style.outline='3px solid #b51d5c';row.style.borderRadius='8px';setTimeout(()=>{row.style.outline='';},2600);}
 }
 function openSearchedContact(id,type){
  const tab=type==='cliente'?'clients':'suppliers',button=document.querySelector('.nav button[data-tab="'+tab+'"]');
@@ -526,9 +532,9 @@ function runGlobalSearch(value){
  const term=String(value||'').trim().toLocaleLowerCase('pt-BR'),box=$('globalSearchResults');
  if(!term){box.innerHTML='';return;}
  const hits=[];
- products.filter(x=>(x.name+' '+(x.code||'')+' '+(x.category||'')).toLocaleLowerCase('pt-BR').includes(term)).slice(0,8).forEach(x=>hits.push({title:x.name,detail:'Produto · código '+(x.code||'—')+' · saldo '+x.quantity,tab:'products'}));
+ products.filter(x=>(x.name+' '+(x.code||'')+' '+(x.category||'')).toLocaleLowerCase('pt-BR').includes(term)).slice(0,8).forEach(x=>hits.push({title:x.name,detail:'Produto · código '+(x.code||'—')+' · saldo '+x.quantity,tab:'products',productId:x.id}));
  contacts.filter(x=>(x.name+' '+(x.phone||'')+' '+(x.email||'')).toLocaleLowerCase('pt-BR').includes(term)).slice(0,12).forEach(x=>hits.push({title:x.name,detail:(x.type==='cliente'?'Cliente':'Fornecedor')+' · '+(x.phone||'Sem telefone'),tab:x.type==='cliente'?'clients':'suppliers',contactId:x.id,contactType:x.type}));
- box.innerHTML=hits.length?hits.slice(0,15).map(x=>'<div class="search-result"><span><b>'+esc(x.title)+'</b><br><span class="muted">'+esc(x.detail)+'</span></span><button type="button" onclick="'+(x.contactId?'openSearchedContact(\''+x.contactId+'\',\''+x.contactType+'\')':'openAppTab(\''+x.tab+'\')')+'">'+(x.contactId?'Visualizar':'Abrir')+'</button></div>').join(''):'<p class="muted">Nenhum resultado encontrado.</p>';
+ box.innerHTML=hits.length?hits.slice(0,15).map(x=>'<div class="search-result"><span><b>'+esc(x.title)+'</b><br><span class="muted">'+esc(x.detail)+'</span></span><button type="button" onclick="'+(x.contactId?'openSearchedContact(\''+x.contactId+'\',\''+x.contactType+'\')':(x.productId?'openSearchedProduct(\''+x.productId+'\')':'openAppTab(\''+x.tab+'\')'))+'">'+(x.contactId||x.productId?'Visualizar':'Abrir')+'</button></div>').join(''):'<p class="muted">Nenhum resultado encontrado.</p>';
 }
 async function exportBackup(){
  const msg=$('backupMsg');msg.textContent='Preparando backup seguro dos seus dados...';
